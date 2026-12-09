@@ -2420,11 +2420,11 @@ function buildShareHTML(q) {
   const cell = "padding:10px 14px;font-size:16.5px";
   const colour = [q.veh?.colour, q.veh?.interior].filter(Boolean).join(" · ");
 
-  return `<div id="quote-share-area" style="width:540px;box-sizing:border-box;background:#fff;color:${INK};font-family:'Manrope',Arial,sans-serif;padding:22px 22px 0">
+  return `<div id="quote-share-area" style="width:540px;box-sizing:border-box;background:#fff;color:${INK};font-family:Arial,Helvetica,sans-serif;padding:22px 22px 0">
   <div style="position:relative;padding:2px 0 14px;border-bottom:3px solid ${RED};text-align:center">
     ${img("awesome") ? `<img src="${img("awesome")}" style="position:absolute;left:0;top:50%;transform:translateY(-60%);width:96px;display:block">` : ""}
     ${img("logo") ? `<img src="${img("logo")}" style="position:absolute;right:0;top:50%;transform:translateY(-60%);width:54px;display:block">` : ""}
-    <div style="font-size:29px;font-weight:900;color:${RED};letter-spacing:0.5px;line-height:1.05;font-family:'Arial Black','Manrope',Arial,sans-serif;white-space:nowrap">PLANET TOYOTA</div>
+    <div style="font-size:29px;font-weight:900;color:${RED};letter-spacing:0.5px;line-height:1.05;font-family:'Arial Black',Arial,Helvetica,sans-serif;white-space:nowrap">PLANET TOYOTA</div>
     <div style="font-size:13px;color:${MUTE};margin-top:6px;line-height:1.45">Sanghi Autoplex Private Limited<br>Singhana Road, Narnaul, Haryana</div>
   </div>
   <div style="text-align:center;font-size:15px;font-weight:800;letter-spacing:1px;margin:14px 0 4px">QUOTATION CUM PROFORMA INVOICE</div>
@@ -2615,7 +2615,6 @@ async function sharePDF() {
     // Render HTML in a hidden iframe at a fixed width and capture it (fonts loaded first)
     async function capture(html, width, elId) {
       const page = `<!DOCTYPE html><html><head><meta charset="utf-8">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>* { box-sizing: border-box; margin: 0; padding: 0; } html, body { width: ${width}px; background: #fff; font-family: Arial, Helvetica, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }</style>
 </head><body>${html}</body></html>`;
       const iframe = document.createElement("iframe");
