@@ -2381,6 +2381,132 @@ function buildPreviewHTML(q) {
   </div>`;
 }
 
+// ============================================================
+// WHATSAPP QUOTATION IMAGE (9 Dec 2026)
+// A phone-first layout used only for the shared image: one column, large type, prices grouped.
+// The A4 layout (buildPreviewHTML) stays for print and PDF.
+// ============================================================
+function buildShareHTML(q) {
+  const p = q.pr || {};
+  const img = k => { const el = document.getElementById("img-" + k); return el && el.dataset.b64 ? "data:image/jpeg;base64," + el.dataset.b64 : ""; };
+  const inr = v => formatINR(v).replace(/^₹\s?/, "₹ ");
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const disc = p.disc || p.discount || 0;
+  const words = String(numToWords(p.orp || 0)).replace(/\s*Only\s*$/i, "");
+
+  const groups = [
+    ["Vehicle", [
+      ["Ex-showroom price", p.exS],
+      ["TCS @ 1%", p.tcsA],
+      ["EPC @ 1%", p.epcA],
+    ]],
+    ["Registration and insurance", [
+      [q.reg?.state === "Haryana" ? "RTO and registration" : "Temporary registration", p.rto],
+      [p.insuranceType || "Insurance", p.ins],
+    ]],
+    ["Protection and accessories", [
+      ["Extended warranty" + (p.ewDuration ? " · " + p.ewDuration : ""), p.ew],
+      ["Toyota Genuine Accessories", p.tga],
+      ["T-Gloss", p.tgloss],
+      ["T-Smile", p.tsmile],
+      ["HSRP garnish", p.hsrp],
+      ["FASTag", p.fastag],
+      ["Other charges", p.other],
+    ]],
+  ].map(([t, rows]) => [t, rows.filter(([, v]) => v > 0)]).filter(([, rows]) => rows.length);
+
+  const staff = typeof getStaff === "function" ? getStaff() : [];
+  const execUser = staff.find(s => s.name === q.exec);
+  const senior = typeof ROLE !== "undefined" && [ROLE.OWNER, ROLE.GM, ROLE.SM].includes(execUser?.role || ROLE.EXEC);
+  const tlUser = !senior && typeof ROLE !== "undefined" ? staff.find(s => s.role === ROLE.TL && s.teamId === execUser?.teamId) : null;
+  const model = String(q.veh?.model || "").replace(/^Toyota\s+/i, "");
+  const colour = [q.veh?.colour, q.veh?.interior].filter(Boolean).join(" · ");
+  const fin = q.hypothecation && !/self/i.test(q.hypothecation) ? "Finance · " + q.hypothecation : "Self funded";
+  const facts = [["Model year", q.mfgYear], ["Fuel", q.veh?.fuelType], ["Payment", fin]].concat(q.qty > 1 ? [["Units", q.qty]] : []).filter(([, v]) => v);
+
+  const INK = "#1F2328", SLATE = "#5E646E", RED = "#EB0A1E", MIST = "#F5F5F3", LINE = "#E6E6E3", GREEN = "#1E7A46";
+  const row = (l, v, extra) => `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:9px 0;border-top:1px solid ${LINE};${extra || ""}">
+      <span style="font-size:17px;color:${INK};line-height:1.35">${esc(l)}</span>
+      <span style="font-size:17px;font-weight:700;color:${INK};white-space:nowrap;font-variant-numeric:tabular-nums">${inr(v)}</span></div>`;
+
+  return `
+  <div id="quote-share-area" style="width:540px;background:#fff;color:${INK};font-family:'Manrope',Arial,Helvetica,sans-serif;-webkit-font-smoothing:antialiased">
+    <div style="height:6px;background:${RED}"></div>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:22px 28px 18px">
+      <div>
+        <div style="font-size:25px;font-weight:800;letter-spacing:3px;color:${RED};line-height:1">PLANET TOYOTA</div>
+        <div style="font-size:13px;color:${SLATE};margin-top:7px;line-height:1.4">Sanghi Autoplex Pvt. Ltd. · Authorised Toyota dealer, Narnaul</div>
+      </div>
+      ${img("logo") ? `<img src="${img("logo")}" style="width:58px;height:auto;display:block">` : ""}
+    </div>
+
+    <div style="padding:20px 28px 22px;border-top:1px solid ${LINE}">
+      <div style="display:flex;justify-content:space-between;font-size:13px;color:${SLATE}">
+        <span>Quotation for <b style="color:${INK};font-weight:700">${esc(q.cust?.name || "")}</b></span>
+        <span style="font-variant-numeric:tabular-nums">${esc(q.date || "")}</span>
+      </div>
+      <div style="font-size:31px;font-weight:800;line-height:1.12;margin-top:12px;letter-spacing:-0.3px">${esc(model)}</div>
+      ${q.veh?.variant ? `<div style="font-size:18px;color:${INK};margin-top:6px;font-weight:500">${esc(q.veh.variant)}</div>` : ""}
+      ${colour ? `<div style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:15px;color:${SLATE}"><span style="width:11px;height:11px;border-radius:50%;background:${RED};display:inline-block"></span>${esc(colour)}</div>` : ""}
+    </div>
+
+    <div style="margin:0 28px;padding:22px 22px 20px;background:${MIST};border-radius:14px">
+      <div style="font-size:15px;font-weight:700;color:${RED}">On-road price</div>
+      <div style="font-size:46px;font-weight:800;line-height:1.05;margin-top:6px;letter-spacing:-0.5px;font-variant-numeric:tabular-nums">${inr(p.orp)}</div>
+      <div style="font-size:13.5px;color:${SLATE};margin-top:8px;line-height:1.45">Rupees ${esc(words)} only</div>
+      ${disc > 0 ? `<div style="font-size:14.5px;color:${GREEN};font-weight:700;margin-top:10px">Includes your offer of ${inr(disc)}</div>` : ""}
+    </div>
+
+    <div style="display:flex;gap:0;margin:18px 28px 0">
+      ${facts.map(([l, v], i) => `<div style="flex:${l === "Payment" ? 1.6 : 1};padding:0 ${i < facts.length - 1 ? 14 : 0}px 0 ${i ? 14 : 0}px;${i ? `border-left:1px solid ${LINE};` : ""}">
+        <div style="font-size:12.5px;color:${SLATE}">${esc(l)}</div>
+        <div style="font-size:16px;font-weight:700;margin-top:3px;line-height:1.3">${esc(v)}</div></div>`).join("")}
+    </div>
+
+    <div style="padding:24px 28px 4px">
+      ${groups.map(([t, rows]) => `
+        <div style="margin-bottom:14px">
+          <div style="font-size:14px;font-weight:700;color:${SLATE};padding-bottom:4px">${esc(t)}</div>
+          ${rows.map(([l, v]) => row(l, v)).join("")}
+        </div>`).join("")}
+      ${disc > 0 ? `<div style="display:flex;justify-content:space-between;align-items:baseline;padding:11px 0;border-top:1px solid ${LINE}">
+        <span style="font-size:17px;color:${GREEN};font-weight:600">Discount / offer</span>
+        <span style="font-size:17px;font-weight:700;color:${GREEN};white-space:nowrap;font-variant-numeric:tabular-nums">− ${inr(disc)}</span></div>` : ""}
+      <div style="display:flex;justify-content:space-between;align-items:baseline;padding:14px 0 6px;border-top:2px solid ${INK}">
+        <span style="font-size:18px;font-weight:800">On-road price</span>
+        <span style="font-size:22px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums">${inr(p.orp)}</span>
+      </div>
+    </div>
+
+    <div style="margin:16px 28px 0;padding:18px;border:1px solid ${LINE};border-radius:14px;display:flex;gap:18px;align-items:center">
+      ${img("qr") ? `<div style="text-align:center;flex:0 0 112px"><img src="${img("qr")}" style="width:112px;height:auto;display:block"><div style="font-size:12px;color:${SLATE};margin-top:5px">Scan to pay · Paytm</div></div>` : ""}
+      <div style="flex:1;font-size:14.5px;line-height:1.65">
+        <div style="font-size:14px;font-weight:700;color:${SLATE};margin-bottom:4px">Bank transfer</div>
+        <div style="font-weight:700">Sanghi Autoplex Pvt. Ltd.</div>
+        <div>HDFC Bank, Narnaul</div>
+        <div>A/c <b style="font-variant-numeric:tabular-nums;letter-spacing:0.3px">50200113624082</b></div>
+        <div>IFSC <b style="letter-spacing:0.3px">HDFC0000623</b></div>
+      </div>
+    </div>
+
+    <div style="margin:16px 28px 0;display:flex;align-items:center;justify-content:space-between;gap:16px">
+      <div style="font-size:14.5px;line-height:1.6">
+        <div style="font-size:14px;font-weight:700;color:${SLATE};margin-bottom:2px">${senior || !q.exec ? "Contact us" : "Your relationship manager"}</div>
+        ${senior || !q.exec ? `<div style="font-weight:700;font-size:16px">Planet Toyota, Narnaul</div><div>7056662501</div>`
+          : `<div style="font-weight:700;font-size:16px">${esc(q.exec)}${execUser?.mobile ? ` · <span style="font-variant-numeric:tabular-nums">${esc(execUser.mobile)}</span>` : ""}</div>
+             ${tlUser ? `<div style="color:${SLATE}">Team leader: ${esc(tlUser.name)}${tlUser.mobile ? " · " + esc(tlUser.mobile) : ""}</div>` : ""}
+             <div style="color:${SLATE}">Showroom: 7056662501</div>`}
+      </div>
+    </div>
+
+    <div style="margin-top:20px;padding:16px 28px 20px;background:${MIST};font-size:12.5px;color:${SLATE};line-height:1.55">
+      Prices, taxes, insurance and other charges prevailing at the time of delivery will apply.
+      <div style="margin-top:8px;display:flex;justify-content:space-between;gap:12px"><span>Singhana Road, Narnaul, Haryana 123001 · gmsales@planettoyota.in</span><span style="white-space:nowrap;font-variant-numeric:tabular-nums">${esc(q.id || "")}</span></div>
+    </div>
+  </div>`;
+}
+
 function editQuote(id) {
   const q = loadQuotes().find(x=>x.id===id); if(!q) return;
   if(!confirm("Edit this quote? A new quote will be generated with updated details. The original will remain in history.")) return;
@@ -2537,60 +2663,41 @@ async function sharePDF() {
     await loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
     await loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
 
-    // ── Strategy: create a full A4 iframe, inject the quotation HTML,
-    //    render it at proper width, then capture with html2canvas ──
-    const A4_W = 794;   // px at 96dpi
-    const A4_H = 1123;  // px at 96dpi
+    // Render HTML in a hidden iframe at a fixed width and capture it (fonts loaded first)
+    async function capture(html, width, elId) {
+      const page = `<!DOCTYPE html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>* { box-sizing: border-box; margin: 0; padding: 0; } html, body { width: ${width}px; background: #fff; font-family: Arial, Helvetica, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }</style>
+</head><body>${html}</body></html>`;
+      const iframe = document.createElement("iframe");
+      iframe.style.cssText = "position:fixed;left:-9999px;top:0;width:"+width+"px;height:1200px;border:none;visibility:hidden;";
+      document.body.appendChild(iframe);
+      iframe.contentDocument.open(); iframe.contentDocument.write(page); iframe.contentDocument.close();
+      await new Promise(r => setTimeout(r, 600));
+      try { await Promise.race([iframe.contentDocument.fonts.ready, new Promise(r => setTimeout(r, 2500))]); } catch(e) {}
+      await new Promise(r => setTimeout(r, 200));
+      const el = iframe.contentDocument.getElementById(elId) || iframe.contentDocument.body;
+      const c = await html2canvas(el, { scale: 2, useCORS: true, allowTaint: true, backgroundColor: "#ffffff", logging: false,
+        width: width, height: el.scrollHeight, windowWidth: width, windowHeight: Math.max(1200, el.scrollHeight), scrollX: 0, scrollY: 0 });
+      document.body.removeChild(iframe);
+      return c;
+    }
+    const A4_W = 794;
 
-    // Build a standalone HTML page with the quotation
-    const quoteHTML = `<!DOCTYPE html>
-<html><head>
-<meta charset="utf-8">
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body {
-    width: ${A4_W}px;
-    min-height: ${A4_H}px;
-    background: #fff;
-    font-family: Arial, Helvetica, sans-serif;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-  }
-</style>
-</head><body>${printArea.outerHTML}</body></html>`;
-
-    // Create hidden iframe
-    const iframe = document.createElement("iframe");
-    iframe.style.cssText = "position:fixed;left:-9999px;top:0;width:"+A4_W+"px;height:"+A4_H+"px;border:none;visibility:hidden;";
-    document.body.appendChild(iframe);
-
-    // Write content to iframe
-    iframe.contentDocument.open();
-    iframe.contentDocument.write(quoteHTML);
-    iframe.contentDocument.close();
-
-    // Wait for iframe to render fully
-    await new Promise(r => setTimeout(r, 800));
-
-    // Get the actual content element inside iframe
-    const iframeEl = iframe.contentDocument.getElementById("quote-print-area");
-
-    // Capture with html2canvas inside iframe context
-    const canvas = await html2canvas(iframeEl || iframe.contentDocument.body, {
-      scale: 2,
-      useCORS: true,
-      allowTaint: true,
-      backgroundColor: "#ffffff",
-      logging: false,
-      width: A4_W,
-      height: iframeEl ? iframeEl.scrollHeight : A4_H,
-      windowWidth: A4_W,
-      windowHeight: A4_H,
-      scrollX: 0,
-      scrollY: 0
-    });
-
-    document.body.removeChild(iframe);
+    // The WhatsApp image uses the phone-friendly layout (9 Dec 2026); the PDF keeps the A4 layout
+    if(navigator.share && q) {
+      const shareCanvas = await capture(buildShareHTML(q), 540, "quote-share-area");
+      const blob = await new Promise(r => shareCanvas.toBlob(r, "image/jpeg", 0.92));
+      try {
+        await navigator.share({ title:fileName, files:[new File([blob], fileName+".jpg", { type:"image/jpeg" })] });
+        toast("✅ Quotation shared!");
+        return;
+      } catch(e) {
+        if(e.name==="AbortError") return;
+        // sharing not allowed here: fall through to the PDF
+      }
+    }
+    const canvas = await capture(printArea.outerHTML, A4_W, "quote-print-area");
 
     // ── Build PDF ──
     const { jsPDF } = window.jspdf;
@@ -2601,25 +2708,6 @@ async function sharePDF() {
     const dW = avW;
     const dH = avW * ratio;
     pdf.addImage(canvas.toDataURL("image/jpeg", 0.97), "JPEG", mg, mg, dW, dH, undefined, "FAST");
-
-    // ── Share as PNG (shows inline in WhatsApp) ──
-    if(navigator.share) {
-      await new Promise(resolve => {
-        canvas.toBlob(async blob => {
-          const imgFile = new File([blob], fileName+".png", { type:"image/png" });
-          try {
-            await navigator.share({ title:fileName, files:[imgFile] });
-            toast("✅ Quotation shared!");
-          } catch(e) {
-            if(e.name==="AbortError"){ resolve(true); return; }
-            pdf.save(fileName+".pdf");
-            toast("✅ PDF saved — open from Downloads to share");
-          }
-          resolve(true);
-        }, "image/png");
-      });
-      return;
-    }
 
     // Fallback: download PDF
     pdf.save(fileName+".pdf");
